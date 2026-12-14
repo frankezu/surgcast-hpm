@@ -1,4 +1,4 @@
-# How Far Ahead Does Deep Learning Help? Forecasting Daily Surgical Activity in a Chilean Public Hospital
+# Beyond the Emergency Department: Adapting an LSTM–SARIMAX Framework to Forecast Daily Surgical Activity in a Chilean Public Hospital
 
 [![License: MIT (Code)](https://img.shields.io/badge/Code%20License-MIT-blue.svg)](LICENSE)
 [![Data License: CC BY 4.0](https://img.shields.io/badge/Data%20%26%20Results-CC%20BY%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
@@ -7,7 +7,7 @@
 
 Official code and reproducibility repository for the manuscript:
 
-> **How Far Ahead Does Deep Learning Help? Forecasting Daily Surgical Activity in a Chilean Public Hospital**  
+> **Beyond the Emergency Department: Adapting an LSTM–SARIMAX Framework to Forecast Daily Surgical Activity in a Chilean Public Hospital**  
 > Marcelo Becerra-Rozas<sup>1,2,\*</sup>, Hugo Palomino<sup>1</sup>, Franco Bernal<sup>1</sup>, Ariel Leiva<sup>1</sup>, Bady Gana<sup>1,2</sup>, Juan Zamora<sup>3</sup>, José J. Caro-Miranda<sup>4,5</sup>, Alberto Garcés-Jiménez<sup>6,7</sup>, José Manuel Gómez-Pulido<sup>6,7</sup>
 
 <sup>1</sup> Escuela de Ingeniería Informática, Pontificia Universidad Católica de Valparaíso, Chile  
@@ -189,7 +189,7 @@ If you use this code or the adapted forecasting protocol, please cite our work (
 
 ```bibtex
 @article{becerrarozas2026surgical,
-  title   = {How Far Ahead Does Deep Learning Help? Forecasting Daily Surgical Activity in a Chilean Public Hospital},
+  title   = {Beyond the Emergency Department: Adapting an {LSTM}--{SARIMAX} Framework to Forecast Daily Surgical Activity in a Chilean Public Hospital},
   author  = {Becerra-Rozas, Marcelo and Palomino, Hugo and Bernal, Franco and Leiva, Ariel and Gana, Bady and Zamora, Juan and Caro-Miranda, Jos{\'e} J. and Garc{\'e}s-Jim{\'e}nez, Alberto and G{\'o}mez-Pulido, Jos{\'e} Manuel},
   year    = {2026},
   note    = {Manuscript under review}

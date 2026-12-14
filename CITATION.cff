@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite the accompanying manuscript."
-title: "How Far Ahead Does Deep Learning Help? Forecasting Daily Surgical Activity in a Chilean Public Hospital"
+title: "Beyond the Emergency Department: Adapting an LSTM–SARIMAX Framework to Forecast Daily Surgical Activity in a Chilean Public Hospital"
 type: software
 license: MIT
 version: 0.1.0
@@ -45,7 +45,7 @@ keywords:
   - Chile
 preferred-citation:
   type: article
-  title: "How Far Ahead Does Deep Learning Help? Forecasting Daily Surgical Activity in a Chilean Public Hospital"
+  title: "Beyond the Emergency Department: Adapting an LSTM–SARIMAX Framework to Forecast Daily Surgical Activity in a Chilean Public Hospital"
   authors: *authors
   year: 2026
   notes: "Manuscript under review"
