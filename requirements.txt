@@ -1,0 +1,43 @@
+# Verified paper environment:
+#   OS:      Ubuntu 26.04.1 LTS (kernel 7.0.0-30-generic x86_64)
+#   Python:  3.14.4
+#   CPU/RAM: AMD Ryzen 9 5900X (12C/24T) | 30 GiB RAM (RFR, SARIMAX, Ensemble, Evaluation)
+#   GPU:     NVIDIA GeForce RTX 3080 (12288 MiB, driver 620.70.06; LSTM + Optuna)
+#   PyTorch: 2.15.0+cu132 | CUDA 13.2 | cuDNN 92600 (9.26.0.51)
+#
+# For CPU-only machines, replace `torch==2.15.0+cu132` with `torch==2.15.0`
+# and remove the `--extra-index-url` line below.
+
+--extra-index-url https://download.pytorch.org/whl/cu132
+
+# Core Data Science
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+
+# Machine Learning
+scikit-learn==1.9.1
+
+# Deep Learning
+torch==2.15.0+cu132
+tqdm==4.70.1
+
+# Time Series & Statistics
+statsmodels==0.15.0
+pmdarima==2.1.1
+
+# Hyperparameter Optimization
+optuna==5.1.0
+
+# Calendar Features
+holidays==0.110
+
+# Visualization
+matplotlib==3.11.2
+seaborn==0.13.2
+
+# Utilities & Notebooks
+joblib==1.6.0
+ipykernel==7.4.0
+nbclient==0.11.0
+nbconvert==7.17.2
