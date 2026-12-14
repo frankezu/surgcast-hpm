@@ -20,10 +20,21 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Confidential raw data (never commit)
-data/raw/
+# Data: only the synthetic dataset and its documentation are versioned.
+# Real hospital data (raw or clean) must never be committed.
+data/*
+!data/README.md
+!data/synthetic_data.csv
 
-# Trained model binaries and stored prediction arrays
-models/*.joblib
-models/*/*.pt
-models/*/*.npz
+# Model weights and prediction arrays anywhere (may contain real observed values)
+*.pt
+*.npz
+*.joblib
+
+# Trained model binaries, prediction arrays, and generated runtime outputs
+models/*
+!models/.gitkeep
+results/*
+!results/.gitkeep
+figures/*
+!figures/.gitkeep

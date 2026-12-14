@@ -23,7 +23,7 @@ Official code and reproducibility repository for the manuscript:
 
 ## Overview
 
-This repository implements a conceptual replication of the emergency-department forecasting framework introduced by Garcés-Jiménez et al. (2026), adapted to **total daily surgical activity (emergency and elective interventions)** in the central operating theatre of Hospital Puerto Montt (Los Lagos Region, southern Chile) over **1,461 consecutive days** (1 January 2021 – 31 December 2024).
+This repository implements an adaptation of the emergency-department forecasting framework introduced by Garcés-Jiménez et al. (2026) to **total daily surgical activity (emergency and elective interventions)** in the central operating theatre of Hospital Puerto Montt (Los Lagos Region, southern Chile) over **1,461 consecutive days** (1 January 2021 – 31 December 2024).
 
 Four forecasting approaches and two naive baselines are evaluated under a common leakage-free protocol:
 
@@ -45,8 +45,8 @@ Four forecasting approaches and two naive baselines are evaluated under a common
 ## Data Availability & Synthetic Dataset
 
 - **Clinical confidentiality:** The raw hospital administrative records (`64,188` records across `86` fields; `61,967` performed interventions after excluding `2,221` suspended procedures) and the real daily intervention counts from Hospital Puerto Montt **cannot be shared publicly** due to patient/staff privacy and ethics restrictions.
-- **Synthetic dataset provided:** `data/clean/pabellon_diario.csv` contains a **100% synthetic daily time series** (`1,461` rows, `25` columns matching the exact pipeline schema) created exclusively so reviewers and users can execute all notebooks end-to-end and verify code functionality. Running the notebooks on this synthetic file will **not** reproduce the numerical tables reported in the manuscript.
-- **Official manuscript results:** The aggregate metrics, selected SARIMAX specifications, Optuna-tuned LSTM hyperparameters, Diebold–Mariano test results, and baseline summaries reported in the paper are preserved as read-only reference files in `paper_results/` (no individual records or daily observed counts are included).
+- **Synthetic dataset provided:** `data/synthetic_data.csv` contains a **100% synthetic daily time series** (`1,461` rows, `25` columns matching the exact pipeline schema) created exclusively so reviewers and users can execute all notebooks end-to-end and verify code functionality. Running the notebooks on this synthetic file will **not** reproduce the numerical tables reported in the manuscript.
+- **Official manuscript artifacts:** The aggregate metrics, selected SARIMAX specifications, Optuna-tuned LSTM hyperparameters, Diebold–Mariano test results, and baseline summaries reported in the paper are preserved as read-only reference files in `paper_results/` (no individual records or daily observed counts are included), alongside the original publication figures in `paper_results/figures/`. Running the notebooks writes new outputs to `results/`, `models/`, and `figures/` without overwriting the manuscript artifacts.
 
 ---
 
@@ -97,7 +97,7 @@ Every modeling notebook fixes random seed `42` across Python (`PYTHONHASHSEED`, 
 ## Repository Structure
 
 ```text
-surgical-activity-forecast/
+surgcast-hpm/
 ├── .gitattributes
 ├── .gitignore
 ├── CITATION.cff                     # Citation metadata (all authors)
@@ -106,8 +106,7 @@ surgical-activity-forecast/
 ├── requirements.txt                 # Exact package versions from the paper environment
 ├── data/
 │   ├── README.md                    # 25-column schema, DMC weather source, and data policy
-│   └── clean/
-│       └── pabellon_diario.csv      # Synthetic daily dataset (1,461 rows) for verification
+│   └── synthetic_data.csv           # Synthetic daily dataset (1,461 rows) for verification
 ├── scripts/
 │   ├── evaluation.py                # Shared splits, block origins, metrics, and DM-HLN test
 │   └── plot_style.py                # Publication-ready Matplotlib/Latin Modern styling
@@ -117,23 +116,24 @@ surgical-activity-forecast/
 │   ├── 04_lstm.ipynb                # Encoder-Decoder LSTM + Luong attention + Optuna
 │   ├── 05_ensemble.ipynb            # Simple 50/50 average of SARIMAX and LSTM
 │   └── 09_results.ipynb             # Global tables, naive baselines, DM-HLN, and PDF figures
-├── paper_results/                   # Official aggregate metrics & hyperparameters from main.tex
+├── paper_results/                   # Official aggregate metrics, hyperparameters & PDF figures from main.tex
+│   └── figures/                     # Original vector PDF figures published in main.tex
 ├── results/                         # Output directory for synthetic test runs
 ├── models/                          # Output directory for synthetic model artifacts
-└── figures/                         # Output directory for generated PDF figures
+└── figures/                         # Output directory for PDF figures generated by code runs
 ```
 
 ### Mapping to Paper Sections, Tables & Figures
 
 | File | Role in Paper |
 | --- | --- |
-| `scripts/evaluation.py` | Expanding splits, non-overlapping `h`-day origins, Eqs. (5)–(7) (`MAE`, `RMSE`, `nRMSE`, `wMAPE`, `MAPE`, `R²`, `DM–HLN`) |
+| `scripts/evaluation.py` | Expanding splits, non-overlapping `h`-day origins, and evaluation metrics (`MAE`, `RMSE`, `nRMSE`, `wMAPE`, `MAPE`, `R²`, `DM–HLN`) |
 | `scripts/plot_style.py` | Typography (Latin Modern), color palette, and vector PDF export helpers |
 | `notebooks/02_rf.ipynb` | RFR baseline (`n_estimators` 300/400, `max_depth` 23/28) |
 | `notebooks/03_sarimax.ipynb` | Stepwise AIC selection, residual diagnostics, and rolling state updates |
 | `notebooks/04_lstm.ipynb` | Sequence-to-sequence LSTM with Luong attention and Optuna tuning |
 | `notebooks/05_ensemble.ipynb` | Equal-weight ensemble (`0.5 * SARIMAX + 0.5 * LSTM`) |
-| `notebooks/09_results.ipynb` | Summary Tables 3–8, naive baseline comparisons, weekday/holiday error analysis, and result figures |
+| `notebooks/09_results.ipynb` | Results, Diebold–Mariano, naive-baseline and error-by-day-type tables, and result figures |
 
 ---
 
@@ -179,13 +179,13 @@ jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeou
 ## License
 
 - **Source code** (`scripts/`, `notebooks/`): licensed under the **MIT License** — see [LICENSE](LICENSE).
-- **Synthetic dataset and aggregate result tables** (`data/`, `paper_results/`): licensed under **Creative Commons Attribution 4.0 International (CC BY 4.0)**.
+- **Synthetic dataset and official manuscript artifacts** (`data/`, `paper_results/`): licensed under **Creative Commons Attribution 4.0 International (CC BY 4.0)**.
 
 ---
 
 ## Citation
 
-If you use this code or adapt the replication protocol, please cite our work (see also [CITATION.cff](CITATION.cff)):
+If you use this code or the adapted forecasting protocol, please cite our work (see also [CITATION.cff](CITATION.cff)):
 
 ```bibtex
 @article{becerrarozas2026surgical,

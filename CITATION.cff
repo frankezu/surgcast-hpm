@@ -3,7 +3,9 @@ message: "If you use this software, please cite the accompanying manuscript."
 title: "How Far Ahead Does Deep Learning Help? Forecasting Daily Surgical Activity in a Chilean Public Hospital"
 type: software
 license: MIT
-authors:
+version: 0.1.0
+repository-code: "https://github.com/frankezu/surgcast-hpm"
+authors: &authors
   - family-names: Becerra-Rozas
     given-names: Marcelo
     affiliation: "Escuela de Ingeniería Informática, Pontificia Universidad Católica de Valparaíso, Chile; Center for Interdisciplinary Research in Biomedicine, Biotechnology and Well-Being (CID3B), Pontificia Universidad Católica de Valparaíso, Chile"
@@ -22,6 +24,7 @@ authors:
     affiliation: "Escuela de Ingeniería Informática, Pontificia Universidad Católica de Valparaíso, Chile; Center for Interdisciplinary Research in Biomedicine, Biotechnology and Well-Being (CID3B), Pontificia Universidad Católica de Valparaíso, Chile"
   - family-names: Zamora
     given-names: Juan
+    # Affiliation pending confirmation (see main.tex)
     affiliation: "Instituto de Estadística, Pontificia Universidad Católica de Valparaíso, Chile"
   - family-names: Caro-Miranda
     given-names: "José J."
@@ -40,3 +43,9 @@ keywords:
   - LSTM
   - SARIMAX
   - Chile
+preferred-citation:
+  type: article
+  title: "How Far Ahead Does Deep Learning Help? Forecasting Daily Surgical Activity in a Chilean Public Hospital"
+  authors: *authors
+  year: 2026
+  notes: "Manuscript under review"
