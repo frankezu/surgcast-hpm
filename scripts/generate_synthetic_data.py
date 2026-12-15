@@ -91,10 +91,10 @@ PROP_CONCENTRATION = 12.0   # Beta concentration (larger -> less spread)
 DAY_COLUMNS = [
     "dia_Lunes",
     "dia_Martes",
-    "dia_Miércoles",
+    "dia_Miercoles",
     "dia_Jueves",
     "dia_Viernes",
-    "dia_Sábado",
+    "dia_Sabado",
     "dia_Domingo",
 ]
 MONTH_COLUMNS = [
