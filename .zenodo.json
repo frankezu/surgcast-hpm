@@ -1,0 +1,58 @@
+{
+  "title": "surgcast-hpm: code for \"Beyond the Emergency Department: Adapting an LSTM–SARIMAX Framework to Forecast Daily Surgical Activity in a Chilean Public Hospital\"",
+  "upload_type": "software",
+  "version": "1.0.0",
+  "access_right": "open",
+  "license": "MIT",
+  "language": "eng",
+  "creators": [
+    {
+      "name": "Becerra-Rozas, Marcelo",
+      "affiliation": "Pontificia Universidad Católica de Valparaíso"
+    },
+    {
+      "name": "Palomino, Hugo",
+      "affiliation": "Pontificia Universidad Católica de Valparaíso"
+    },
+    {
+      "name": "Bernal, Franco",
+      "affiliation": "Pontificia Universidad Católica de Valparaíso"
+    },
+    {
+      "name": "Leiva, Ariel",
+      "affiliation": "Pontificia Universidad Católica de Valparaíso"
+    },
+    {
+      "name": "Gana, Bady",
+      "affiliation": "Pontificia Universidad Católica de Valparaíso"
+    },
+    {
+      "name": "Zamora, Juan",
+      "affiliation": "Pontificia Universidad Católica de Valparaíso"
+    },
+    {
+      "name": "Caro-Miranda, José J.",
+      "affiliation": "Universidad San Sebastián; Hospital Puerto Montt"
+    },
+    {
+      "name": "Garcés-Jiménez, Alberto",
+      "affiliation": "Universidad de Alcalá"
+    },
+    {
+      "name": "Gómez-Pulido, José Manuel",
+      "affiliation": "Universidad de Alcalá"
+    }
+  ],
+  "description": "<p>Code and reproducibility material for the manuscript <em>Beyond the Emergency Department: Adapting an LSTM–SARIMAX Framework to Forecast Daily Surgical Activity in a Chilean Public Hospital</em>. The repository implements a random forest regressor, SARIMAX, an encoder–decoder LSTM with Luong attention and their ensemble to forecast the total daily surgical activity of Hospital Puerto Montt (Chile, 2021–2024) one, seven and 120 days ahead, with an expanding-window evaluation, naive benchmarks and Diebold–Mariano tests.</p><p>The hospital records are confidential and are not included. A fully synthetic daily dataset with the same structure lets the five notebooks run end to end; the official results reported in the manuscript are provided as aggregated reference files. Source code is released under the MIT License; the synthetic dataset and reference results under CC BY 4.0.</p>",
+  "keywords": [
+    "surgical activity forecasting",
+    "operating theatre planning",
+    "forecast horizon",
+    "seasonal naive benchmark",
+    "LSTM",
+    "SARIMAX",
+    "random forest",
+    "Chile"
+  ],
+  "notes": "Manuscript under review. Running the notebooks on the synthetic dataset verifies the pipeline but does not reproduce the values reported in the manuscript."
+}
