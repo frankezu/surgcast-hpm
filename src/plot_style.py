@@ -2057,7 +2057,7 @@ def plot_metric_by_split(
             points_y.extend(values)
         best = best_index(points_y, key) if highlight_best else None
         if best is not None:
-            draw_best_marker(ax, points_x[best], points_y[best], dy_points=8.0)
+            draw_best_marker(ax, points_x[best], points_y[best])
     axes[0].set_ylabel(METRIC_AXIS_LABELS[key])
 
     handles = legend_handles(present, kind="marker")
@@ -2166,7 +2166,7 @@ def plot_ranking_by_horizon(
         if highlight_best:
             for h in sub_metric.loc[sub_metric["Ranking"] == 1, "Horizonte"].unique():
                 if h in horizon_pos:
-                    draw_best_marker(ax, horizon_pos[h], 1, dy_points=8.0)
+                    draw_best_marker(ax, horizon_pos[h], 1)
         ax.set_title(panel_label(i_ax, METRIC_LABELS[metric.lower()]))
         ax.set_xticks(list(horizon_pos.values()))
         ax.set_xticklabels([HORIZON_LABELS.get(h, f"{h}-day") for h in horizons])
