@@ -1,7 +1,7 @@
 """Execute the forecasting notebooks with a reduced budget (CI smoke test).
 
 The notebooks are run in pipeline order from ``notebooks/`` so their relative
-paths (``../data``, ``../results``, ...) resolve as in a normal run.  Before
+paths (``../data``, ``../outputs/results``, ...) resolve as in a normal run.  Before
 execution, the budget constants of each notebook are lowered in the CI
 checkout only (the repository files are never committed back):
 
@@ -11,7 +11,7 @@ checkout only (the repository files are never committed back):
 
 Usage (from the repository root)::
 
-    python scripts/smoke_notebooks.py
+    python src/smoke_notebooks.py
 """
 
 from __future__ import annotations

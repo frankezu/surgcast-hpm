@@ -27,9 +27,9 @@ This repository implements an adaptation of the emergency-department forecasting
 
 Four forecasting approaches and two naive baselines are evaluated under a common leakage-free protocol:
 
-- **Random Forest Regressor (`RFR`)**: short-term (`h ∈ {1, 7}` days, recursive `t-1` and observed `t-7` lags, 300 trees, max depth 23) and long-term (`h = 120` days, direct calendar + temperature model, 400 trees, max depth 28), fitted on OLS-detrended Box–Cox ($\lambda = 0.5$) residuals.
-- **`SARIMAX`**: seasonal ARIMA with exogenous regressors selected via stepwise AIC on the first 60% training split (`SARIMAX(0,0,0)(2,0,0)[7]`), fitted on OLS-detrended Box–Cox ($\lambda = 0.5$) series.
-- **Encoder–Decoder `LSTM` with Luong Attention**: 2-layer LSTM encoder, 1-layer LSTM decoder, multiplicative general attention (Luong et al., 2015), ELU dense head, Huber loss, cosine annealing with warm restarts, and Optuna hyperparameter search (40 TPE trials per split and horizon, 480 trials total).
+- **Random Forest Regressor (`RFR`)**: short-term (`h ∈ {1, 7}` days, lags `t-1` and `t-7`, with `t-1` filled recursively at `h = 7`; 300 trees, max depth 23) and long-term (`h = 120` days, no lags, calendar variables and temperature only; 400 trees, max depth 28), fitted on the OLS-detrended Box–Cox ($\lambda = 0.5$) series.
+- **`SARIMAX`**: seasonal ARIMA with the same exogenous variables, order `SARIMAX(0,0,0)(2,0,0)[7]` selected by a stepwise AIC search on the first 60% of the series, fitted on the OLS-detrended Box–Cox ($\lambda = 0.5$) series; during evaluation its state is updated with each observed block without re-estimating its parameters.
+- **Encoder–Decoder `LSTM` with Luong Attention**: 2-layer LSTM encoder reading 30, 42 or 180 past days for `h = 1, 7, 120`, 1-layer LSTM decoder, multiplicative general attention (Luong et al., 2015), ELU dense head, Huber loss, cosine annealing with warm restarts, and Optuna hyperparameter search (40 TPE trials per split and horizon on the last 20% of each training set, 480 trials total), followed by retraining on the full training set.
 - **`Ensemble`**: unweighted 50/50 average of `SARIMAX` and `LSTM` forecasts.
 - **Naive baselines**: previous-day persistence and seasonal naive (repeating the last observed week).
 
@@ -37,33 +37,33 @@ Four forecasting approaches and two naive baselines are evaluated under a common
 
 - **Expanding-window train/test splits**: `60%` (`876 / 585` days), `70%` (`1,022 / 439` days), `80%` (`1,168 / 293` days), and `90%` (`1,314 / 147` days).
 - **Forecast horizons**: `h ∈ {1, 7, 120}` days evaluated over non-overlapping `h`-day blocks.
-- **Contextual features**: day-of-week and month binary indicators, Chilean national holidays (`holidays`), and daily maximum temperature (`tmax`, El Tepual meteorological station `410005`, Dirección Meteorológica de Chile).
+- **Contextual features**: day-of-week and month binary indicators, Chilean national holidays (`holidays`, excluding regional and local holidays), and the observed daily maximum temperature (`tmax`, El Tepual meteorological station `410005`, Dirección Meteorológica de Chile).
 - **Metrics & statistical testing**: `MAE`, `RMSE`, `nRMSE`, weighted MAPE (`wMAPE`, primary metric), classical `MAPE` (for comparability), `R²`, and two-sided Diebold–Mariano tests with the Harvey–Leybourne–Newbold (`DM–HLN`) small-sample correction.
 
 ---
 
 ## Data Availability & Synthetic Dataset
 
-- **Clinical confidentiality:** The raw hospital administrative records (`64,188` records across `86` fields; `61,967` performed interventions after excluding `2,221` suspended procedures) and the real daily intervention counts from Hospital Puerto Montt **cannot be shared publicly** due to patient/staff privacy and ethics restrictions.
+- **Clinical confidentiality:** The raw hospital administrative records (`64,188` records across `89` fields; `61,967` performed interventions after excluding `2,221` suspended procedures) and the real daily intervention counts from Hospital Puerto Montt **cannot be shared publicly** due to patient/staff privacy and ethics restrictions.
 - **Synthetic dataset provided:** `data/synthetic_data.csv` contains a **100% synthetic daily time series** (`1,461` rows, `25` columns matching the exact pipeline schema) created exclusively so reviewers and users can execute all notebooks end-to-end and verify code functionality. Running the notebooks on this synthetic file will **not** reproduce the numerical tables reported in the manuscript.
-- **Official manuscript artifacts:** The aggregate metrics, selected SARIMAX specifications, Optuna-tuned LSTM hyperparameters, Diebold–Mariano test results, and baseline summaries reported in the paper are preserved as read-only reference files in `paper_results/` (no individual records or daily observed counts are included), alongside the original publication figures in `paper_results/figures/`. Running the notebooks writes new outputs to `results/`, `models/`, and `figures/` without overwriting the manuscript artifacts.
+- **Official manuscript artifacts:** A summary of the official results, with the per-split accuracy metrics and the final model settings (including the selected SARIMAX order and the Optuna-tuned LSTM hyperparameters), is preserved as read-only reference files in `reference_results/` (no individual records or daily observed counts are included). Running the notebooks writes new outputs to `outputs/results/`, `outputs/models/`, and `outputs/figures/` without overwriting the manuscript artifacts.
 
 ---
 
 ## Software & Hardware Environment
 
-All experiments reported in the manuscript were executed on a remote headless Ubuntu server via `nbconvert`.
+All experiments reported in the manuscript were executed as Jupyter notebooks with `nbconvert` on a remote Ubuntu server accessed via SSH (Online Resource 1).
 
 ### Hardware & Operating System
 
 | Component | Specification | Scope in Pipeline |
 | --- | --- | --- |
 | Operating System | `Ubuntu 26.04.1 LTS` (`7.0.0-30-generic x86_64`) | Full pipeline |
-| CPU | `AMD Ryzen 9 5900X 12-Core Processor` (12 cores / 24 threads) | `02_rf`, `03_sarimax`, `05_ensemble`, `09_results` |
+| CPU | `AMD Ryzen 9 5900X 12-Core Processor` (12 cores / 24 threads) | `01_rf`, `02_sarimax`, `04_ensemble`, `05_results` |
 | System Memory (RAM) | `30 GiB` | Full pipeline |
-| GPU | `NVIDIA GeForce RTX 3080` (`12,288 MiB` VRAM, driver `620.70.06`) | `04_lstm` (86.5 min total, 480 Optuna trials) |
+| GPU | `NVIDIA GeForce RTX 3080` (`12,288 MiB` VRAM, driver `620.70.06`) | `03_lstm` (86.5 min total, 480 Optuna trials) |
 | Python | `3.14.4` | Full pipeline |
-| PyTorch / CUDA / cuDNN | `torch==2.15.0+cu132`, CUDA `13.2`, cuDNN `92600` (`9.26.0.51`) | `04_lstm` |
+| PyTorch / CUDA / cuDNN | `torch==2.15.0+cu132`, CUDA `13.2`, cuDNN `92600` (`9.26.0.51`) | `03_lstm` |
 
 ### Python Library Versions
 
@@ -98,6 +98,7 @@ Every modeling notebook fixes random seed `42` across Python (`PYTHONHASHSEED`, 
 
 ```text
 surgcast-hpm/
+├── .github/workflows/smoke-test.yml # CI: runs notebooks 01-05 on the synthetic data
 ├── .gitattributes
 ├── .gitignore
 ├── CITATION.cff                     # Citation metadata (all authors)
@@ -107,33 +108,38 @@ surgcast-hpm/
 ├── data/
 │   ├── README.md                    # 25-column schema, DMC weather source, and data policy
 │   └── synthetic_data.csv           # Synthetic daily dataset (1,461 rows) for verification
-├── scripts/
+├── src/
 │   ├── evaluation.py                # Shared splits, block origins, metrics, and DM-HLN test
-│   └── plot_style.py                # Publication-ready Matplotlib/Latin Modern styling
+│   ├── plot_style.py                # Publication-ready Matplotlib/Latin Modern styling
+│   ├── generate_synthetic_data.py   # Deterministic generator of data/synthetic_data.csv
+│   └── smoke_notebooks.py           # Runs notebooks 01-05 with a reduced budget (CI smoke test)
 ├── notebooks/
-│   ├── 02_rf.ipynb                  # Random Forest Regressor (short- and long-term)
-│   ├── 03_sarimax.ipynb             # SARIMAX stepwise AIC selection & rolling evaluation
-│   ├── 04_lstm.ipynb                # Encoder-Decoder LSTM + Luong attention + Optuna
-│   ├── 05_ensemble.ipynb            # Simple 50/50 average of SARIMAX and LSTM
-│   └── 09_results.ipynb             # Global tables, naive baselines, DM-HLN, and PDF figures
-├── paper_results/                   # Official aggregate metrics, hyperparameters & PDF figures from main.tex
-│   └── figures/                     # Original vector PDF figures published in main.tex
-├── results/                         # Output directory for synthetic test runs
-├── models/                          # Output directory for synthetic model artifacts
-└── figures/                         # Output directory for PDF figures generated by code runs
+│   ├── 01_rf.ipynb                  # Random Forest Regressor (short- and long-term)
+│   ├── 02_sarimax.ipynb             # SARIMAX stepwise AIC selection & rolling evaluation
+│   ├── 03_lstm.ipynb                # Encoder-Decoder LSTM + Luong attention + Optuna
+│   ├── 04_ensemble.ipynb            # Simple 50/50 average of SARIMAX and LSTM
+│   └── 05_results.ipynb             # Global tables, naive baselines, DM-HLN, and PDF figures
+├── reference_results/               # Summary of the official results reported in the manuscript
+│   ├── README.md                    # What each file contains and where it appears in the paper
+│   ├── metrics_tabular.csv          # Accuracy metrics by model, horizon and training split
+│   └── parameter_settings.json      # Final settings of the RFR, SARIMAX and LSTM
+└── outputs/                         # Everything generated by running the notebooks on the synthetic data
+    ├── results/                     # Metrics and tables from synthetic test runs
+    ├── models/                      # Synthetic model artifacts
+    └── figures/                     # PDF figures generated by code runs
 ```
 
 ### Mapping to Paper Sections, Tables & Figures
 
 | File | Role in Paper |
 | --- | --- |
-| `scripts/evaluation.py` | Expanding splits, non-overlapping `h`-day origins, and evaluation metrics (`MAE`, `RMSE`, `nRMSE`, `wMAPE`, `MAPE`, `R²`, `DM–HLN`) |
-| `scripts/plot_style.py` | Typography (Latin Modern), color palette, and vector PDF export helpers |
-| `notebooks/02_rf.ipynb` | RFR baseline (`n_estimators` 300/400, `max_depth` 23/28) |
-| `notebooks/03_sarimax.ipynb` | Stepwise AIC selection, residual diagnostics, and rolling state updates |
-| `notebooks/04_lstm.ipynb` | Sequence-to-sequence LSTM with Luong attention and Optuna tuning |
-| `notebooks/05_ensemble.ipynb` | Equal-weight ensemble (`0.5 * SARIMAX + 0.5 * LSTM`) |
-| `notebooks/09_results.ipynb` | Results, Diebold–Mariano, naive-baseline and error-by-day-type tables, and result figures |
+| `src/evaluation.py` | Expanding splits, non-overlapping `h`-day origins, and evaluation metrics (`MAE`, `RMSE`, `nRMSE`, `wMAPE`, `MAPE`, `R²`, `DM–HLN`) |
+| `src/plot_style.py` | Typography (Latin Modern), color palette, and vector PDF export helpers |
+| `notebooks/01_rf.ipynb` | RFR baseline (`n_estimators` 300/400, `max_depth` 23/28) |
+| `notebooks/02_sarimax.ipynb` | Stepwise AIC selection, residual diagnostics, and rolling state updates |
+| `notebooks/03_lstm.ipynb` | Sequence-to-sequence LSTM with Luong attention and Optuna tuning |
+| `notebooks/04_ensemble.ipynb` | Equal-weight ensemble (`0.5 * SARIMAX + 0.5 * LSTM`) |
+| `notebooks/05_results.ipynb` | Results, Diebold–Mariano, naive-baseline and error-by-day-type tables, and result figures |
 
 ---
 
@@ -155,8 +161,8 @@ On CPU-only machines (or Windows/macOS without CUDA 13.2), install `torch==2.15.
 *(Optional)* Install Latin Modern fonts for Matplotlib so generated PDF figures match the LaTeX document typography:
 
 ```bash
-python scripts/plot_style.py --install-fonts
-python scripts/plot_style.py --check
+python src/plot_style.py --install-fonts
+python src/plot_style.py --check
 ```
 
 ### 2. Run the Notebooks
@@ -165,21 +171,36 @@ All notebooks use relative paths from `notebooks/`. Open and run them in order u
 
 ```bash
 cd notebooks
-jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 02_rf.ipynb
-jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 03_sarimax.ipynb
-jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 04_lstm.ipynb
-jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 05_ensemble.ipynb
-jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 09_results.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 01_rf.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 02_sarimax.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 03_lstm.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 04_ensemble.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 05_results.ipynb
 ```
 
-> **Note:** On the reference RTX 3080 GPU, `04_lstm.ipynb` runs 480 Optuna trials (40 trials × 4 splits × 3 horizons) in ~86.5 minutes. For quick functional checks on CPU, reduce `N_TRIALS` and `N_EPOCHS` inside `notebooks/04_lstm.ipynb`.
+### 3. Expected Results on the Synthetic Data
+
+- The notebooks run end-to-end on `data/synthetic_data.csv`, but the metrics, tables and figures they write to `outputs/` **do not reproduce** the values reported in the manuscript, because the synthetic series does not contain the real daily counts. The official results are summarized in [`reference_results/`](reference_results/).
+- The `Run summary` cell of `03_lstm.ipynb` compares the R² of the LSTM with thresholds set for the real hospital series. On the synthetic data it prints `WARN`; the tag is informational and does not stop the pipeline.
+
+### 4. Runtime and Quick Run
+
+On the reference RTX 3080 GPU, `03_lstm.ipynb` runs 480 Optuna trials (40 trials × 4 splits × 3 horizons) in ~86.5 minutes. On a CPU-only machine the same search takes roughly 3–4 hours on a 4-core CPU (estimated from a partial run; the exact time depends on the processor).
+
+For a quick functional check, run the reduced version used by the CI workflow from the repository root:
+
+```bash
+python src/smoke_notebooks.py
+```
+
+It executes notebooks `01`–`05` in order with `N_TRIALS = 2`, `N_EPOCHS = 2` and `PATIENCE = 1` (set `SMOKE_N_TRIALS`, `SMOKE_N_EPOCHS` and `SMOKE_PATIENCE` to change them) and takes about 5 minutes on a 4-core CPU. The executed notebooks, with their outputs and the reduced budget, are saved over the files in `notebooks/`; restore them afterwards with `git checkout -- notebooks/`.
 
 ---
 
 ## License
 
-- **Source code** (`scripts/`, `notebooks/`): licensed under the **MIT License** — see [LICENSE](LICENSE).
-- **Synthetic dataset and official manuscript artifacts** (`data/`, `paper_results/`): licensed under **Creative Commons Attribution 4.0 International (CC BY 4.0)**.
+- **Source code** (`src/`, `notebooks/`): licensed under the **MIT License** — see [LICENSE](LICENSE).
+- **Synthetic dataset and official manuscript artifacts** (`data/`, `reference_results/`): licensed under **Creative Commons Attribution 4.0 International (CC BY 4.0)**.
 
 ---
 

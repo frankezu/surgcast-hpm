@@ -32,9 +32,9 @@ data/*
 *.joblib
 
 # Trained model binaries, prediction arrays, and generated runtime outputs
-models/*
-!models/.gitkeep
-results/*
-!results/.gitkeep
-figures/*
-!figures/.gitkeep
+outputs/models/*
+!outputs/models/.gitkeep
+outputs/results/*
+!outputs/results/.gitkeep
+outputs/figures/*
+!outputs/figures/.gitkeep

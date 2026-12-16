@@ -50,11 +50,11 @@ jobs:
 
       - name: Check synthetic data generator is deterministic
         run: |
-          python scripts/generate_synthetic_data.py --seed 42 --output /tmp/synthetic_check.csv
+          python src/generate_synthetic_data.py --seed 42 --output /tmp/synthetic_check.csv
           cmp /tmp/synthetic_check.csv data/synthetic_data.csv
 
       - name: Execute notebooks 01 -> 05
-        run: python scripts/smoke_notebooks.py
+        run: python src/smoke_notebooks.py
 
       - name: Upload executed notebooks and outputs
         if: always()
@@ -63,7 +63,7 @@ jobs:
           name: smoke-test-outputs
           path: |
             notebooks/*.ipynb
-            results/
-            figures/
+            outputs/results/
+            outputs/figures/
           if-no-files-found: ignore
           retention-days: 7

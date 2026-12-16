@@ -31,7 +31,7 @@ chosen by design as plausible values, not fitted to any real data.
 
 Usage
 -----
-    python scripts/generate_synthetic_data.py [--seed 42] [--output data/synthetic_data.csv]
+    python src/generate_synthetic_data.py [--seed 42] [--output data/synthetic_data.csv]
 """
 
 from __future__ import annotations
@@ -44,17 +44,17 @@ import holidays
 import numpy as np
 import pandas as pd
 
-# ---------------------------------------------------------------------------
-# Calendar span
-# ---------------------------------------------------------------------------
+# ===========================================================================
+# CALENDAR SPAN
+# ===========================================================================
 START_DATE = date(2021, 1, 1)
 END_DATE = date(2024, 12, 31)
 N_DAYS = 1461  # inclusive number of daily rows from START_DATE to END_DATE
 DAYS_PER_YEAR = 365.25
 
-# ---------------------------------------------------------------------------
-# Intervention-count model
-# ---------------------------------------------------------------------------
+# ===========================================================================
+# INTERVENTION-COUNT MODEL
+# ===========================================================================
 BASE_MEAN = 40.0            # baseline expected interventions on a regular weekday
 ANNUAL_TREND = 0.03         # ~3% compound annual growth
 WEEKLY_FACTORS = np.array(  # Monday .. Sunday
@@ -68,9 +68,9 @@ TMAX_COEF = 0.002           # very weak linear effect of temperature
 DISPERSION_R = 12.0         # negative-binomial dispersion (smaller -> more spread)
 MIN_INTERVENTIONS = 5       # hard floor applied to every daily count
 
-# ---------------------------------------------------------------------------
-# Maximum-temperature model
-# ---------------------------------------------------------------------------
+# ===========================================================================
+# MAXIMUM-TEMPERATURE MODEL
+# ===========================================================================
 TMAX_MEAN = 15.0            # annual mean daily maximum temperature (deg C)
 TMAX_AMPLITUDE = 6.0        # half of the annual peak-to-trough range
 TMAX_PEAK_DOY = 25          # day-of-year of the warmest period (late January)
@@ -78,16 +78,16 @@ TMAX_NOISE = 2.5            # Gaussian noise standard deviation (deg C)
 TMAX_FLOOR = 3.0            # plausible lower bound after clipping
 TMAX_CEILING = 30.0         # plausible upper bound after clipping
 
-# ---------------------------------------------------------------------------
-# Emergency-proportion model
-# ---------------------------------------------------------------------------
+# ===========================================================================
+# EMERGENCY-PROPORTION MODEL
+# ===========================================================================
 PROP_URG_WEEKDAY_MEAN = 0.30
 PROP_URG_WEEKEND_MEAN = 0.75
 PROP_CONCENTRATION = 12.0   # Beta concentration (larger -> less spread)
 
-# ---------------------------------------------------------------------------
-# Output schema
-# ---------------------------------------------------------------------------
+# ===========================================================================
+# OUTPUT SCHEMA
+# ===========================================================================
 DAY_COLUMNS = [
     "dia_Lunes",
     "dia_Martes",

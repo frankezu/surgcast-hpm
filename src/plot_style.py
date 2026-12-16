@@ -3,9 +3,9 @@ plot_style.py — Project-wide visual style for all figures in surgcast-hpm
 ========================================================================
 
 This module is the **single source of truth** for every visual decision in the
-project: typography, figure sizes, colour palette, axes, export conventions,
+project: typography, figure sizes, color palette, axes, export conventions,
 the Latin Modern font installation and the plotting helpers shared by the
-notebooks.  Notebooks should not hard-code colours, sizes, file paths or
+notebooks.  Notebooks should not hard-code colors, sizes, file paths or
 repeated plotting loops: they call the helpers defined here.
 
 Import it once at the top of every notebook that generates figures::
@@ -13,7 +13,7 @@ Import it once at the top of every notebook that generates figures::
     import sys
     from pathlib import Path
 
-    for candidate in (Path.cwd() / "scripts", Path.cwd().parent / "scripts"):
+    for candidate in (Path.cwd() / "src", Path.cwd().parent / "src"):
         if (candidate / "plot_style.py").exists():
             sys.path.insert(0, str(candidate))
             break
@@ -37,40 +37,40 @@ To inspect the full set of conventions at runtime::
 Design principles
 -----------------
 * Figures are drawn at the **final printed size** of the LaTeX paper
-  (``main.tex``: A4, 11 pt, 2.5 cm margins, so ``\\linewidth`` = 16 cm).
+  (``\\linewidth`` = 16 cm).
   Include them with ``\\includegraphics[width=\\linewidth]{...}``: no scaling
   happens, so the font sizes below are the sizes the reader sees.
 * Typography matches the paper (Latin Modern, Computer Modern math).
 * Style of Q1/Q2 journals (Elsevier, IEEE, Springer): clean, no chart-junk,
   open-frame axes (left + bottom spines only), light horizontal grid.
-* One colour per model (and per model *type* in type-level comparisons), so a
-  colour means the same thing in every figure of the project.
+* One color per model (and per model *type* in type-level comparisons), so a
+  color means the same thing in every figure of the project.
 * Paper format: figures carry no figure-level title, because the LaTeX
   caption already names them.  Panel identifiers such as "1-day" are kept.
   All text inside a figure is in English.
-* The RF baseline is a muted dashed line drawn behind the bars plus a hollow
-  diamond on the RF bar, with one legend entry ("RF baseline"), so it stays
+* The RFR baseline is a muted dashed line drawn behind the bars plus a hollow
+  diamond on the RFR bar, with one legend entry ("RFR baseline"), so it stays
   readable without crossing the compared bars.
 * Visual weight follows each model's role in the paper.  *Secondary* models
   (``SECONDARY_MODELS``: the Ensemble, reported as an ablation) keep their
-  colour but are drawn with hatched bars and dashed lines with hollow
+  color but are drawn with hatched bars and dashed lines with hollow
   markers, so they never look like the proposed model.  See
   :func:`model_bar_style` and :func:`model_line_style`.
 * The best model of each panel is marked with one gold star (inside the bar
   in bar charts), drawn by :func:`draw_best_marker` in every comparison figure.
-* Export: vector PDF only, ``figures/<section>/NN_<english_descriptor>.pdf``.
+* Export: vector PDF only, ``outputs/figures/<section>/NN_<english_descriptor>.pdf``.
 
 Font installation
 -----------------
 Latin Modern fonts are **not** bundled with Matplotlib.  Install them once::
 
-    python scripts/plot_style.py --install-fonts
+    python src/plot_style.py --install-fonts
 
 They are stored in the per-user Matplotlib config directory (no admin rights
 needed, survives Matplotlib upgrades) and registered by ``apply_style()``, so
 no kernel restart is required.  Check the resolved font at any time::
 
-    python scripts/plot_style.py --check
+    python src/plot_style.py --check
 
 If Latin Modern is not installed, Matplotlib falls back to DejaVu Serif.
 """
@@ -112,9 +112,9 @@ _MPL_VERSION: tuple[int, int] = tuple(int(p) for p in mpl.__version__.split(".")
 # directory (repository root or notebooks/).
 
 PROJECT_ROOT: Path = Path(__file__).resolve().parent.parent
-FIGURES_ROOT: Path = PROJECT_ROOT / "figures"
-RESULTS_DIR:  Path = PROJECT_ROOT / "results"
-MODELS_DIR:   Path = PROJECT_ROOT / "models"
+FIGURES_ROOT: Path = PROJECT_ROOT / "outputs" / "figures"
+RESULTS_DIR:  Path = PROJECT_ROOT / "outputs" / "results"
+MODELS_DIR:   Path = PROJECT_ROOT / "outputs" / "models"
 CLEAN_DATA:   Path = PROJECT_ROOT / "data" / "synthetic_data.csv"   # public synthetic series
 
 
@@ -159,8 +159,7 @@ FONTSIZE_ANNOT:     int = 7    # value annotations on bars
 # ===========================================================================
 # 3. FIGURE DIMENSIONS  (inches)
 # ===========================================================================
-# main.tex: \documentclass[11pt,a4paper]{article} + geometry margin=2.5cm
-#   -> \linewidth = 21 cm - 2 x 2.5 cm = 16 cm = 6.30 in.
+# Text width of the manuscript: \linewidth = 16 cm = 6.30 in.
 # Every figure is created at this width so that \includegraphics[width=
 # \linewidth] keeps it at 100 % (fonts are not shrunk).  If the paper moves
 # to a two-column journal, change TEXT_WIDTH_IN and every figure follows.
@@ -178,16 +177,16 @@ FIG_SAVE_DPI:   int = 300   # only used if a raster format is requested
 
 
 # ===========================================================================
-# 4. COLOUR PALETTE
+# 4. COLOR PALETTE
 # ===========================================================================
-# One colour per *model type* for type-level comparisons, and one colour per
-# *model* for line charts and model-level comparisons.  Colours derive from
+# One color per *model type* for type-level comparisons, and one color per
+# *model* for line charts and model-level comparisons.  Colors derive from
 # the Matplotlib/Tableau cycle, which is perceptually distinct and prints
-# acceptably in greyscale.
+# acceptably in grayscale.
 
 TYPE_COLORS: dict[str, str] = {
-    "ML":             "#2CA02C",   # green  — RF
-    "Serie temporal": "#1F77B4",   # blue   — SARIMAX
+    "ML":             "#2CA02C",   # green  — RFR
+    "Time series": "#1F77B4",   # blue   — SARIMAX
     "DL":             "#9467BD",   # purple — LSTM
     "Ensemble":       "#D62728",   # red    — Ensemble (secondary style, see below)
 }
@@ -195,29 +194,29 @@ TYPE_COLORS: dict[str, str] = {
 # English display names for type labels (used in figure legends)
 TYPE_LABELS: dict[str, str] = {
     "ML":             "Machine learning",
-    "Serie temporal": "Time series",
+    "Time series": "Time series",
     "DL":             "Deep learning",
     "Ensemble":       "Ensemble",
 }
 
 MODEL_COLORS: dict[str, str] = {
     "RF (Baseline)": TYPE_COLORS["ML"],
-    "SARIMAX":       TYPE_COLORS["Serie temporal"],
+    "SARIMAX":       TYPE_COLORS["Time series"],
     "LSTM":          "#6A3D9A",   # dark purple
     "ENSEMBLE":      TYPE_COLORS["Ensemble"],
 }
 
 # Reference lines and neutral elements
-COLOR_BASELINE_LINE: str = "#555555"   # dashed RF reference line
+COLOR_BASELINE_LINE: str = "#555555"   # dashed RFR reference line
 COLOR_OBSERVED:      str = "#4D4D4D"   # observed series in forecast plots
 COLOR_ANNOT:         str = "#000000"   # value labels on bars
 COLOR_HIGHLIGHT:     str = "#FFD700"   # "best" marker (gold star)
 
-# RF baseline: a muted dashed line drawn *behind* the bars.
+# RFR baseline: a muted dashed line drawn *behind* the bars.
 # ``BASELINE_LABEL`` is reused by legends and captions.
 BASELINE_MODEL:             str   = "RF (Baseline)"
 BASELINE_LABEL:             str   = "RFR baseline"
-BASELINE_MARKER:            str   = "D"      # hollow diamond on the RF bar
+BASELINE_MARKER:            str   = "D"      # hollow diamond on the RFR bar
 BASELINE_MARKER_SIZE:       float = 5.0      # marker size in points (bar and legend)
 BASELINE_MARKER_EDGE_WIDTH: float = 0.8
 BASELINE_LINE_WIDTH:        float = 0.7
@@ -240,15 +239,15 @@ SECONDARY_LINESTYLE: str   = "--"     # dashed lines
 SECONDARY_ZORDER:    float = 1.9      # lines drawn just below the main models (2)
 
 # Semantic aliases for generic EDA / analysis figures (not model comparisons).
-COLOR_MAIN:   str = TYPE_COLORS["Serie temporal"]   # blue
+COLOR_MAIN:   str = TYPE_COLORS["Time series"]   # blue
 COLOR_ACCENT: str = "#D62728"                       # red (Tableau C3)
 COLOR_GREEN:  str = TYPE_COLORS["ML"]               # green
 COLOR_PURPLE: str = TYPE_COLORS["DL"]               # purple
 COLOR_ORANGE: str = "#FF7F0E"                       # C1 orange
 COLOR_BROWN:  str = "#8C564B"                       # C5 brown
-COLOR_MUTED:  str = "#7F7F7F"                       # grey
+COLOR_MUTED:  str = "#7F7F7F"                       # gray
 
-# Default cycle for plots that do not pass a colour explicitly
+# Default cycle for plots that do not pass a color explicitly
 COLOR_CYCLE: list[str] = [
     COLOR_MAIN, COLOR_ACCENT, COLOR_GREEN, COLOR_ORANGE,
     COLOR_PURPLE, COLOR_BROWN, COLOR_MUTED,
@@ -262,8 +261,8 @@ CMAP_SEQUENTIAL: str = "Blues"
 # 5. MODELS  (keys, display names, types)
 # ===========================================================================
 # Canonical model names are the keys of MODEL_COLORS.  MODEL_KEYS maps the
-# short keys used for files (results/<key>_metrics.json, models/<key>/) to
-# the canonical names; every helper accepts either form.
+# short keys used for files (outputs/results/<key>_metrics.json and
+# outputs/models/<key>/) to the canonical names; every helper accepts either form.
 
 MODEL_KEYS: dict[str, str] = {
     "rf":       "RF (Baseline)",
@@ -281,7 +280,7 @@ MODEL_LABELS: dict[str, str] = {
 
 MODEL_TYPES: dict[str, str] = {
     "RF (Baseline)": "ML",
-    "SARIMAX":       "Serie temporal",
+    "SARIMAX":       "Time series",
     "LSTM":          "DL",
     "ENSEMBLE":      "Ensemble",
 }
@@ -290,7 +289,7 @@ MODEL_TYPES: dict[str, str] = {
 MODEL_ORDER: list[str] = list(MODEL_COLORS)
 
 # Models (and model types) reported as ablations rather than proposed models.
-# They get the low-salience style of section 4 (grey, hatched, dashed).
+# They keep their own color but are drawn hatched and dashed (section 4).
 SECONDARY_MODELS: frozenset[str] = frozenset({"ENSEMBLE"})
 SECONDARY_TYPES:  frozenset[str] = frozenset({"Ensemble"})   # type-level legends
 
@@ -374,8 +373,8 @@ SPINE_RIGHT: bool = False
 # ===========================================================================
 # 8. EXPORT CONVENTIONS
 # ===========================================================================
-# Vector PDF only, figures/<section>/NN_<descriptor>.pdf with an English,
-# lower-case, underscore-separated descriptor.
+# Vector PDF only, outputs/figures/<section>/NN_<descriptor>.pdf, with an
+# English, lowercase, underscore-separated descriptor.
 
 FIGURE_FORMATS: tuple[str, ...] = ("pdf",)
 FILENAME_PATTERN = re.compile(r"^\d{2}_[a-z0-9]+(?:_[a-z0-9]+)*$")
@@ -439,7 +438,7 @@ def _register_lm_fonts() -> int:
                 known.add(name)
                 added += 1
     if added:
-        # Font lookups are memoised; forget previous fallbacks.
+        # Font lookups are memoized; forget previous fallbacks.
         cache_clear = getattr(fm.FontManager._findfont_cached, "cache_clear", None)
         if cache_clear is not None:
             cache_clear()
@@ -512,7 +511,7 @@ def ensure_fonts(*, auto_install: bool = False) -> bool:
     if auto_install:
         install_lm_fonts()
         return lm_fonts_available()
-    print("Latin Modern NOT found - run:  python scripts/plot_style.py --install-fonts")
+    print("Latin Modern NOT found — run:  python src/plot_style.py --install-fonts")
     return False
 
 
@@ -550,7 +549,7 @@ _RCPARAMS: dict[str, object] = {
     "ytick.major.size":   3.0,
     "patch.linewidth":    BAR_LINEWIDTH,
     "hatch.linewidth":    BAR_LINEWIDTH,   # thin hatching on secondary bars
-    # Colours
+    # Colors
     "axes.prop_cycle":    cycler(color=COLOR_CYCLE),
     "image.cmap":         CMAP_SEQUENTIAL,
     # Spines and grid (horizontal grid only; barh helpers switch to x)
@@ -635,7 +634,7 @@ def verify_fonts(*, quiet: bool = False) -> bool:
             print(f"Latin Modern found  : {', '.join(latin_modern)}")
         else:
             print("Latin Modern NOT found — run:  "
-                  "python scripts/plot_style.py --install-fonts")
+                  "python src/plot_style.py --install-fonts")
     return bool(latin_modern)
 
 
@@ -663,13 +662,13 @@ def print_conventions() -> None:
     print(f"  Single panel  : {FIG_WIDTH_FULL:.2f} × {FIG_HEIGHT_SINGLE}")
     print(f"  Stacked rows  : {FIG_HEIGHT_ROW} per row")
 
-    print("\n── Colours ─────────────────────────────────────────────")
-    for model, colour in MODEL_COLORS.items():
-        print(f"  {MODEL_LABELS[model]:<14}: {colour}  ({TYPE_LABELS[MODEL_TYPES[model]]})")
+    print("\n── Colors ──────────────────────────────────────────────")
+    for model, color in MODEL_COLORS.items():
+        print(f"  {MODEL_LABELS[model]:<14}: {color}  ({TYPE_LABELS[MODEL_TYPES[model]]})")
     print(f"  Observed      : {COLOR_OBSERVED}")
-    print(f"  Baseline RF   : {COLOR_BASELINE_LINE}  (dashed line + hollow diamond, behind bars)")
+    print(f"  Baseline RFR  : {COLOR_BASELINE_LINE}  (dashed line + hollow diamond, behind bars)")
     secondary = ", ".join(MODEL_LABELS.get(m, m) for m in sorted(SECONDARY_MODELS))
-    print(f"  Secondary     : {secondary}  (own colour, hatched bars, dashed lines)")
+    print(f"  Secondary     : {secondary}  (own color, hatched bars, dashed lines)")
     print(f"  Best model    : gold star ({BEST_MARKER_COLOR}), inside the best bar")
 
     print("\n── Experiment ──────────────────────────────────────────")
@@ -698,7 +697,7 @@ def canonical_model(name: str) -> str:
 
 
 def model_key(name: str) -> str:
-    """File key of a model ('LSTM' -> 'lstm'), as used in results/ and models/."""
+    """File key of a model ('LSTM' -> 'lstm'), as used in outputs/results/ and outputs/models/."""
     canonical = canonical_model(name)
     return next((k for k, v in MODEL_KEYS.items() if v == canonical), name)
 
@@ -729,7 +728,7 @@ def model_type(name: str) -> str:
 
 
 def model_color(name: str, *, by_type: bool = False) -> str:
-    """Colour of a model, or of its type when ``by_type=True``."""
+    """Color of a model, or of its type when ``by_type=True``."""
     model = canonical_model(name)
     if by_type:
         return TYPE_COLORS.get(MODEL_TYPES.get(model, ""), COLOR_MUTED)
@@ -750,11 +749,11 @@ def model_bar_style(name: str, *, by_type: bool = False) -> dict[str, object]:
     competitor of the proposed model.
     """
     if by_type:
-        colour = TYPE_COLORS.get(name, COLOR_MUTED)
+        color = TYPE_COLORS.get(name, COLOR_MUTED)
     else:
-        colour = model_color(name)
+        color = model_color(name)
     secondary = is_secondary(name, by_type=by_type)
-    return {"color": colour, "hatch": SECONDARY_HATCH if secondary else None}
+    return {"color": color, "hatch": SECONDARY_HATCH if secondary else None}
 
 
 def model_line_style(name: str, *, marker: str | None = "o") -> dict[str, object]:
@@ -785,13 +784,13 @@ def legend_handles(
 ) -> list:
     """Legend proxies.
 
-    *items* is either ``{label: colour}`` or an iterable of model names /
+    *items* is either ``{label: color}`` or an iterable of model names /
     type keys (resolved with :func:`model_bar_style` / :func:`model_line_style`,
     so secondary models keep their hatch and dashed line in the legend).
     *kind* is ``'patch'`` (bars), ``'line'`` or ``'marker'`` (line + marker).
     """
     if isinstance(items, Mapping):
-        entries = [(label, colour, False) for label, colour in items.items()]
+        entries = [(label, color, False) for label, color in items.items()]
     elif by_type:
         entries = [(TYPE_LABELS.get(t, t), TYPE_COLORS.get(t, COLOR_MUTED),
                     is_secondary(t, by_type=True)) for t in items]
@@ -799,14 +798,14 @@ def legend_handles(
         entries = [(model_label(m), model_color(m), is_secondary(m)) for m in items]
 
     handles = []
-    for label, colour, secondary in entries:
+    for label, color, secondary in entries:
         if kind == "patch":
-            handles.append(Patch(facecolor=colour, edgecolor=BAR_EDGE_COLOR,
+            handles.append(Patch(facecolor=color, edgecolor=BAR_EDGE_COLOR,
                                  linewidth=BAR_LINEWIDTH, label=label,
                                  hatch=SECONDARY_HATCH if secondary else None))
             continue
         line_kw: dict[str, object] = {
-            "color": colour, "linewidth": LINE_WIDTH_DATA, "label": label,
+            "color": color, "linewidth": LINE_WIDTH_DATA, "label": label,
             "marker": "o" if kind == "marker" else None, "markersize": MARKER_SIZE,
         }
         if secondary:
@@ -957,7 +956,7 @@ def draw_bars(
 def draw_model_bars(ax, x, heights, models: Sequence[str], *,
                     by_type: bool = False, **kwargs):
     """:func:`draw_bars` with one bar per model in its project style
-    (colour, plus hatching for secondary models)."""
+    (color, plus hatching for secondary models)."""
     styles = [model_bar_style(m, by_type=by_type) for m in models]
     return draw_bars(ax, x, heights,
                      color=[s["color"] for s in styles],
@@ -1000,7 +999,7 @@ def draw_best_bar_marker(ax, bar, *, yerr: float = 0.0):
     """Gold star *inside* a bar, just below the lower whisker of its error bar.
 
     The value label stays above the bar untouched.  If the bar is too short
-    to hold the star under the whisker, the star is centred in the bar.
+    to hold the star under the whisker, the star is centered in the bar.
     """
     x = bar.get_x() + bar.get_width() / 2
     base = bar.get_y()
@@ -1061,8 +1060,8 @@ def annotate_bars(
 
 
 def draw_baseline(ax, value: float, *, x: float | None = None) -> None:
-    """RF reference: muted dashed line behind the bars plus, when *x* (the
-    RF bar position) is given, a hollow diamond on top of the RF bar.
+    """RFR reference: muted dashed line behind the bars plus, when *x* (the
+    RFR bar position) is given, a hollow diamond on top of the RFR bar.
 
     The line sits below the bars in z-order (zorder=2 vs bars at zorder=3),
     so it is read in the gaps and margins without crossing every bar.
@@ -1098,7 +1097,7 @@ def add_figure_legend(
     title: str | None = None,
     y: float = -0.12,
 ):
-    """Frameless legend centred below the panels.
+    """Frameless legend centered below the panels.
 
     Uses ``loc='outside lower center'`` under constrained layout, so the
     layout reserves the space; *y* is only a fallback for other layouts.
@@ -1226,7 +1225,7 @@ def normalize_metrics(metrics: Mapping) -> dict[int, dict[str, list[float]]]:
 
 
 def load_metrics(model: str, *, directory: str | Path = RESULTS_DIR) -> dict | None:
-    """Read ``results/<model>_metrics.json`` (None if it does not exist)."""
+    """Read ``outputs/results/<model>_metrics.json`` (None if it does not exist)."""
     import json
 
     path = Path(directory) / f"{model_key(model)}_metrics.json"
@@ -1269,7 +1268,7 @@ def load_predictions(
     *,
     directory: str | Path = MODELS_DIR,
 ) -> dict[str, np.ndarray] | None:
-    """Stored predictions ``models/<model>/pred_h{h}d_split{s}.npz``.
+    """Stored predictions ``outputs/models/<model>/pred_h{h}d_split{s}.npz``.
 
     Returns ``{'y_real', 'y_pred', 'indices'}`` (positional indices of the
     clean daily series) or None when the file is missing.
@@ -1311,7 +1310,7 @@ class SavedFigures(list):
 
 
 def figure_dir(section: str | None = None) -> Path:
-    """``figures/<section>`` inside the repository (created on demand)."""
+    """``outputs/figures/<section>`` inside the repository (created on demand)."""
     path = FIGURES_ROOT / section if section else FIGURES_ROOT
     path.mkdir(parents=True, exist_ok=True)
     return path
@@ -1354,7 +1353,7 @@ def save_figure(
 ) -> SavedFigures:
     """Save *fig* following the export conventions (vector PDF by default).
 
-    The destination is ``figures/<section>/`` (or *directory*).  The file
+    The destination is ``outputs/figures/<section>/`` (or *directory*).  The file
     stem must follow ``NN_<english_descriptor>``; a warning is issued if it
     does not.  With *caption* and *label* a LaTeX snippet is printed.
     """
@@ -1407,7 +1406,7 @@ def _finish(fig, filename, *, section, directory, show, caption=None, label=None
 # ===========================================================================
 
 def _empty_panel(ax, text: str) -> None:
-    """Placeholder for a panel without data (no ticks, centred note)."""
+    """Placeholder for a panel without data (no ticks, centered note)."""
     ax.set_xticks([])
     ax.set_yticks([])
     ax.grid(False)
@@ -1438,7 +1437,7 @@ def plot_split_bars(
     *series* maps a model name/key (or any label) to its metrics dictionary
     (``horizon -> {metric: values per split}``, int or str keys).  With one
     series this is the per-model figure; with two or more it is the grouped
-    comparison (e.g. RF baseline vs. proposed model).  Colours and legend
+    comparison (e.g. RFR baseline vs. proposed model).  Colors and legend
     labels come from the model palette unless *colors* / *labels* are given.
     """
     data = {name: normalize_metrics(metrics) for name, metrics in series.items()}
@@ -1616,7 +1615,7 @@ def plot_forecast_by_model(
 ) -> SavedFigures:
     """Observed vs. forecast, one stacked panel per model (single horizon).
 
-    Each panel keeps the observed series (dark grey) and the forecast of one
+    Each panel keeps the observed series (dark gray) and the forecast of one
     model, so the lines do not overlap and the daily structure is readable.
     """
     import pandas as pd
@@ -1670,10 +1669,10 @@ def plot_prediction_diagnostics(
 
     y_true = np.asarray(y_true, dtype=float).ravel()
     y_pred = np.asarray(y_pred, dtype=float).ravel()
-    colour = model_color(model)
+    color = model_color(model)
 
     fig, (ax_sc, ax_qq) = new_panel_figure(2, height=FIG_HEIGHT_SINGLE)
-    ax_sc.scatter(y_true, y_pred, s=6, alpha=0.5, color=colour, linewidths=0)
+    ax_sc.scatter(y_true, y_pred, s=6, alpha=0.5, color=color, linewidths=0)
     lims = [min(y_true.min(), y_pred.min()), max(y_true.max(), y_pred.max())]
     ax_sc.plot(lims, lims, color=COLOR_BASELINE_LINE, linestyle="--",
                linewidth=LINE_WIDTH_THIN, label="Identity")
@@ -1682,7 +1681,7 @@ def plot_prediction_diagnostics(
     ax_sc.set_title("Observed vs. forecast")
 
     (osm, osr), (slope, intercept, _) = stats.probplot(y_true - y_pred, dist="norm")
-    ax_qq.scatter(osm, osr, s=6, alpha=0.6, color=colour, linewidths=0)
+    ax_qq.scatter(osm, osr, s=6, alpha=0.6, color=color, linewidths=0)
     ax_qq.plot(osm, slope * osm + intercept, color=COLOR_ACCENT,
                linewidth=LINE_WIDTH_DATA)
     ax_qq.set_xlabel("Theoretical normal quantiles")
@@ -1716,8 +1715,8 @@ def plot_training_curves(
         if not isinstance(curve, Mapping):
             curve = {"train": curve}
         for key, values in curve.items():
-            colour, text = styles.get(key, (COLOR_MUTED, key))
-            ax.plot(np.arange(1, len(values) + 1), values, color=colour, label=text)
+            color, text = styles.get(key, (COLOR_MUTED, key))
+            ax.plot(np.arange(1, len(values) + 1), values, color=color, label=text)
         ax.set_xlabel("Epoch")
     axes[0].set_ylabel(ylabel)
     add_figure_legend(fig)
@@ -1887,11 +1886,11 @@ def plot_metric_comparison(
 ) -> SavedFigures:
     """Comparative bars of *metric* across horizons (mean ± 1 SD over splits).
 
-    Bars are sorted from best to worst in each panel and coloured by model type
+    Bars are sorted from best to worst in each panel and colored by model type
     (secondary types hatched, see :func:`model_bar_style`).
     When *baseline* is present in *df_visible*, :func:`draw_baseline` draws a
-    muted dashed line behind the bars and adds a single ``RF baseline`` entry
-    to the bottom legend, plus a hollow diamond on the RF bar.
+    muted dashed line behind the bars and adds a single ``RFR baseline`` entry
+    to the bottom legend, plus a hollow diamond on the RFR bar.
     With ``highlight_best=True`` (default) :func:`draw_best_bar_marker` places
     a gold star inside the best-scoring bar in each panel.
 
@@ -2180,7 +2179,7 @@ def plot_error_by_weekday(
 
     error_models = [m for m in ordered_models if any((m, h) in errors for h in horizons)]
     if not errors:
-        print("No stored predictions: run 02_sarimax.ipynb, 03_lstm.ipynb and 04_ensemble.ipynb first.")
+        print("No stored predictions: run notebooks 01_rf.ipynb to 04_ensemble.ipynb first.")
         return SavedFigures()
 
     fig, axes = new_horizon_figure(horizons, sharey=True)
@@ -2250,7 +2249,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print_conventions()
     if not lm_fonts_available():
         print("Latin Modern is not installed.")
-        print("Install it with:  python scripts/plot_style.py --install-fonts\n")
+        print("Install it with:  python src/plot_style.py --install-fonts\n")
     else:
         verify_fonts()
     return 0

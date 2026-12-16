@@ -3,10 +3,9 @@
 This module is an importable library used by the notebooks. Importing it has
 no side effects: it does not read data, print, or write files.
 
-It is the surgcast port of ``scripts/evaluation.py`` from ed-forecast2 (frozen
-code of the paper run): splits, block origins, metric formulas and the DM-HLN
-test give the same numbers, and predictions/metrics are stored in the same
-format, so notebooks can be migrated without changes in their logic.
+It reproduces the evaluation code of the manuscript run: splits, block
+origins, metric formulas and the DM-HLN test give the same numbers, and
+predictions/metrics are stored in the same format.
 
 It provides:
 
@@ -18,11 +17,11 @@ It provides:
   each training set) and the non-overlapping ``h``-day block origins described
   in the manuscript.
 * Point-forecast metrics (MAE, RMSE, nRMSE, wMAPE, MAPE, R^2), all with the
-  signature ``f(y_true, y_pred)`` and vectorised with NumPy.
+  signature ``f(y_true, y_pred)`` and vectorized with NumPy.
 * The Diebold-Mariano test with the Harvey-Leybourne-Newbold small-sample
   correction (DM-HLN) for comparing two forecasts of the same series.
-* Storage of test/validation predictions (``models/<model>/*.npz``) and of the
-  per-split metrics (``{horizon: {metric: [one value per split]}}``).
+* Storage of test/validation predictions (``outputs/models/<model>/*.npz``) and
+  of the per-split metrics (``{horizon: {metric: [one value per split]}}``).
 """
 
 from __future__ import annotations
@@ -78,28 +77,28 @@ __all__ = [
     "metrics_from_predictions",
 ]
 
-# ---------------------------------------------------------------------------
-# Paths and dataset schema
-# ---------------------------------------------------------------------------
+# ===========================================================================
+# PATHS AND DATASET SCHEMA
+# ===========================================================================
 REPO_ROOT: Path = Path(__file__).resolve().parent.parent
 DEFAULT_DATA_PATH: Path = REPO_ROOT / "data" / "synthetic_data.csv"
-MODELS_DIR: Path = REPO_ROOT / "models"
-RESULTS_DIR: Path = REPO_ROOT / "results"
+MODELS_DIR: Path = REPO_ROOT / "outputs" / "models"
+RESULTS_DIR: Path = REPO_ROOT / "outputs" / "results"
 DATE_COLUMN: str = "Fecha"
 TARGET_COLUMN: str = "n_intervenciones"
 
-# ---------------------------------------------------------------------------
-# Protocol constants reported in the manuscript
-# ---------------------------------------------------------------------------
+# ===========================================================================
+# PROTOCOL CONSTANTS REPORTED IN THE MANUSCRIPT
+# ===========================================================================
 PAPER_TRAIN_FRACTIONS: tuple[float, ...] = (0.6, 0.7, 0.8, 0.9)
 PAPER_SPLITS: tuple[int, ...] = (60, 70, 80, 90)  # same splits, in percent
 PAPER_HORIZONS: tuple[int, ...] = (1, 7, 120)
 
-# Names used by the ed-forecast2 notebooks.
+# Names used by the notebooks.
 HORIZONS: tuple[int, ...] = PAPER_HORIZONS
 SPLITS: tuple[int, ...] = PAPER_SPLITS
 
-#: Keys of the per-split metrics store (lowercase, as in ``results/*.json``).
+#: Keys of the per-split metrics store (lowercase, as in ``outputs/results/*.json``).
 #: nRMSE, wMAPE and MAPE are stored as fractions, not percentages.
 METRICS: tuple[str, ...] = ("mae", "rmse", "r2", "mape", "nrmse", "wmape")
 
@@ -112,9 +111,9 @@ IntArray = npt.NDArray[np.int64]
 FloatArray = npt.NDArray[np.float64]
 
 
-# ---------------------------------------------------------------------------
-# Data loading
-# ---------------------------------------------------------------------------
+# ===========================================================================
+# DATA LOADING
+# ===========================================================================
 def load_data(path: str | Path | None = None) -> pd.DataFrame:
     """Load the daily dataset, parse dates and sort it chronologically.
 
@@ -155,9 +154,9 @@ def load_data(path: str | Path | None = None) -> pd.DataFrame:
     return df.sort_values(DATE_COLUMN, kind="mergesort").reset_index(drop=True)
 
 
-# ---------------------------------------------------------------------------
-# Splits
-# ---------------------------------------------------------------------------
+# ===========================================================================
+# SPLITS
+# ===========================================================================
 def _as_length(data: int | Sized) -> int:
     """Return the number of samples given either an integer or a sized object."""
     if isinstance(data, (int, np.integer)) and not isinstance(data, bool):
@@ -165,7 +164,10 @@ def _as_length(data: int | Sized) -> int:
     elif isinstance(data, Sized):
         n = len(data)
     else:
-        raise TypeError("Expected an integer number of samples or a sized object (array, Series, DataFrame).")
+        raise TypeError(
+            "Expected an integer number of samples or a sized object "
+            "(array, Series, DataFrame)."
+        )
     if n <= 0:
         raise ValueError(f"The series must contain at least one observation, got {n}.")
     return n
@@ -253,8 +255,9 @@ def expanding_window_splits(
         n_splits = _check_positive_int(n_splits, "n_splits")
         if n_splits > max_splits:
             raise ValueError(
-                f"Requested n_splits={n_splits}, but only {max_splits} complete split(s) fit in "
-                f"{n} observations with min_train_size={min_train_size}, horizon={horizon}, step={step}."
+                f"Requested n_splits={n_splits}, but only {max_splits} complete split(s) "
+                f"fit in {n} observations with min_train_size={min_train_size}, "
+                f"horizon={horizon}, step={step}."
             )
 
     for k in range(n_splits):
@@ -377,15 +380,17 @@ def block_origins(
     return n_train + horizon * np.arange(n_blocks, dtype=np.int64)
 
 
-# ---------------------------------------------------------------------------
-# Metrics
-# ---------------------------------------------------------------------------
+# ===========================================================================
+# METRICS
+# ===========================================================================
 def _validate_pair(y_true: ArrayLike, y_pred: ArrayLike) -> tuple[FloatArray, FloatArray]:
     """Convert inputs to 1-D float arrays and check shape and finiteness."""
     yt = np.asarray(y_true, dtype=np.float64).ravel()
     yp = np.asarray(y_pred, dtype=np.float64).ravel()
     if yt.shape != yp.shape:
-        raise ValueError(f"y_true and y_pred must have the same length, got {yt.size} and {yp.size}.")
+        raise ValueError(
+            f"y_true and y_pred must have the same length, got {yt.size} and {yp.size}."
+        )
     if yt.size == 0:
         raise ValueError("y_true and y_pred must not be empty.")
     if not (np.all(np.isfinite(yt)) and np.all(np.isfinite(yp))):
@@ -410,7 +415,7 @@ def nrmse(
     y_pred: ArrayLike,
     normalization: Literal["mean", "range", "std"] = "mean",
 ) -> float:
-    """Normalised root mean squared error.
+    """Normalized root mean squared error.
 
     ``nRMSE = RMSE / scale``, where ``scale`` is computed from ``y_true``:
 
@@ -521,7 +526,7 @@ def compute_all_metrics(y_true: ArrayLike, y_pred: ArrayLike) -> dict[str, float
     -------
     dict
         Keys, in this order: ``"MAE"``, ``"RMSE"``, ``"nRMSE"``, ``"wMAPE"``,
-        ``"MAPE"``, ``"R2"``. nRMSE uses the default ``"mean"`` normalisation;
+        ``"MAPE"``, ``"R2"``. nRMSE uses the default ``"mean"`` normalization;
         nRMSE, wMAPE and MAPE are fractions, not percentages.
     """
     _validate_pair(y_true, y_pred)
@@ -539,7 +544,7 @@ def forecast_metrics(y_true: ArrayLike, y_pred: ArrayLike) -> dict[str, float]:
     """Same metrics as :func:`compute_all_metrics`, keyed as in :data:`METRICS`.
 
     Lowercase keys (``"mae"``, ``"rmse"``, ``"r2"``, ``"mape"``, ``"nrmse"``,
-    ``"wmape"``) match the ed-forecast2 notebooks and the ``results/*.json``
+    ``"wmape"``) match the notebooks and the ``outputs/results/*.json``
     files. nRMSE, wMAPE and MAPE are fractions.
     """
     row = compute_all_metrics(y_true, y_pred)
@@ -553,9 +558,9 @@ def forecast_metrics(y_true: ArrayLike, y_pred: ArrayLike) -> dict[str, float]:
     }
 
 
-# ---------------------------------------------------------------------------
-# Diebold-Mariano test with the Harvey-Leybourne-Newbold correction
-# ---------------------------------------------------------------------------
+# ===========================================================================
+# DIEBOLD-MARIANO TEST WITH THE HARVEY-LEYBOURNE-NEWBOLD CORRECTION
+# ===========================================================================
 class DMResult(NamedTuple):
     """Result of :func:`diebold_mariano_hln`.
 
@@ -563,7 +568,7 @@ class DMResult(NamedTuple):
     ----------
     statistic:
         HLN-corrected DM statistic. Positive values mean model 1 has the larger
-        average loss (model 2 is more accurate); negative values favour model 1.
+        average loss (model 2 is more accurate); negative values favor model 1.
     p_value:
         Two-sided p-value from a Student t distribution with ``n - 1`` degrees
         of freedom.
@@ -596,7 +601,7 @@ def diebold_mariano_hln(
        ``gamma_k = (1/n) * sum_{t=k+1}^{n} (d_t - d_bar)(d_{t-k} - d_bar)``.
        If that estimate is not positive, Bartlett weights ``1 - k/h`` are
        applied to ``gamma_k`` instead (as ``forecast::dm.test`` in R and the
-       ed-forecast2 paper run).
+       manuscript run).
     3. ``DM = d_bar / sqrt(V)``.
     4. HLN correction:
        ``DM_HLN = DM * sqrt((n + 1 - 2h + h(h - 1)/n) / n)``.
@@ -668,7 +673,8 @@ def diebold_mariano_hln(
         long_run_var = (gamma[0] + 2.0 * np.sum(bartlett * gamma[1:])) / n
     if not np.isfinite(long_run_var) or long_run_var <= 0.0:
         warnings.warn(
-            f"DM-HLN undefined: non-positive long-run variance ({long_run_var:.3g}); returning nan.",
+            f"DM-HLN undefined: non-positive long-run variance ({long_run_var:.3g}); "
+            "returning nan.",
             RuntimeWarning,
             stacklevel=2,
         )
@@ -677,7 +683,8 @@ def diebold_mariano_hln(
     hln_factor = (n + 1 - 2 * h + h * (h - 1) / n) / n
     if hln_factor <= 0.0:
         warnings.warn(
-            f"DM-HLN undefined: non-positive HLN correction factor for n={n}, h={h}; returning nan.",
+            f"DM-HLN undefined: non-positive HLN correction factor for n={n}, h={h}; "
+            "returning nan.",
             RuntimeWarning,
             stacklevel=2,
         )
@@ -688,15 +695,19 @@ def diebold_mariano_hln(
     return DMResult(float(statistic), p_value)
 
 
-# ---------------------------------------------------------------------------
-# Per-split metrics store  ({horizon: {metric: [one value per split]}})
-# ---------------------------------------------------------------------------
-def new_metrics_store(horizons: Sequence[int] = PAPER_HORIZONS) -> dict[int, dict[str, list[float]]]:
-    """Empty ``{horizon: {metric: []}}`` dictionary (``results/<model>_metrics.json``)."""
+# ===========================================================================
+# PER-SPLIT METRICS STORE  ({horizon: {metric: [one value per split]}})
+# ===========================================================================
+def new_metrics_store(
+    horizons: Sequence[int] = PAPER_HORIZONS,
+) -> dict[int, dict[str, list[float]]]:
+    """Empty ``{horizon: {metric: []}}`` store, as in ``outputs/results/<model>_metrics.json``."""
     return {int(h): {m: [] for m in METRICS} for h in horizons}
 
 
-def append_metrics(store: dict, horizon: int, y_true: ArrayLike, y_pred: ArrayLike) -> dict[str, float]:
+def append_metrics(
+    store: dict, horizon: int, y_true: ArrayLike, y_pred: ArrayLike
+) -> dict[str, float]:
     """Score a forecast, append it to ``store[horizon]`` (one value per split) and return it."""
     row = forecast_metrics(y_true, y_pred)
     for name, value in row.items():
@@ -712,9 +723,9 @@ def format_metrics(row: dict[str, float]) -> str:
     )
 
 
-# ---------------------------------------------------------------------------
-# Stored predictions  (models/<model>/{pred,val}_h{h}d_split{s}.npz)
-# ---------------------------------------------------------------------------
+# ===========================================================================
+# STORED PREDICTIONS  (outputs/models/<model>/{pred,val}_h{h}d_split{s}.npz)
+# ===========================================================================
 def prediction_path(
     model: str,
     horizon: int,
@@ -783,7 +794,7 @@ def save_predictions(
             shown = path.resolve().relative_to(REPO_ROOT).as_posix()
         except ValueError:
             shown = str(path)
-        print(f"  [SAVE] Predicciones: {shown}")
+        print(f"  [SAVE] Predictions: {shown}")
     return path
 
 
@@ -824,9 +835,9 @@ def metrics_from_predictions(
     return store
 
 
-# ---------------------------------------------------------------------------
-# Minimal example on the synthetic data
-# ---------------------------------------------------------------------------
+# ===========================================================================
+# MINIMAL EXAMPLE ON THE SYNTHETIC DATA
+# ===========================================================================
 if __name__ == "__main__":
     df = load_data()
     y = df[TARGET_COLUMN].to_numpy(dtype=float)
