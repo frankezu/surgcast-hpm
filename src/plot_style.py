@@ -798,6 +798,7 @@ def model_line_style(name: str, *, marker: str | None = "o") -> dict[str, object
         "label": model_label(name),
         "linewidth": LINE_WIDTH_DATA,
     }
+    canonical = canonical_model(name)
     if marker:
         style.update(marker=MODEL_MARKERS.get(canonical, marker), markersize=MARKER_SIZE)
     style.update(linestyle=MODEL_LINESTYLES.get(canonical, "-"))
