@@ -37,7 +37,7 @@ To inspect the full set of conventions at runtime::
 Design principles
 -----------------
 * Figures are drawn at the **final printed size** of the LaTeX paper
-  (``\\linewidth`` = 16 cm).
+  (``\\linewidth`` = 13.07 cm, sn-jnl template of Journal of Medical Systems).
   Include them with ``\\includegraphics[width=\\linewidth]{...}``: no scaling
   happens, so the font sizes below are the sizes the reader sees.
 * Typography matches the paper (Latin Modern, Computer Modern math).
@@ -153,7 +153,7 @@ FONTSIZE_AX_LABEL:  int = 9    # x/y axis labels
 FONTSIZE_TICK:      int = 8    # tick labels (x and y)
 FONTSIZE_LEGEND:    int = 8    # legend text
 FONTSIZE_SUPTITLE:  int = 10   # figure-level title (hidden in paper format)
-FONTSIZE_ANNOT:     int = 7    # value annotations on bars
+FONTSIZE_ANNOT:     int = 8    # value annotations on bars
 
 
 # ===========================================================================
@@ -164,7 +164,7 @@ FONTSIZE_ANNOT:     int = 7    # value annotations on bars
 # \linewidth] keeps it at 100 % (fonts are not shrunk).  If the paper moves
 # to a two-column journal, change TEXT_WIDTH_IN and every figure follows.
 
-TEXT_WIDTH_IN: float = 16.0 / 2.54     # \linewidth of main.tex
+TEXT_WIDTH_IN: float = 372.0 / 72.27   # \linewidth of main.tex (sn-jnl, Journal of Medical Systems: 13.07 cm)
 
 FIG_WIDTH_FULL:    float = TEXT_WIDTH_IN        # full text width
 FIG_WIDTH_COL:     float = TEXT_WIDTH_IN / 2    # half width (side-by-side)
@@ -205,6 +205,35 @@ MODEL_COLORS: dict[str, str] = {
     "LSTM":          "#6A3D9A",   # dark purple
     "ENSEMBLE":      TYPE_COLORS["Ensemble"],
 }
+
+# Redundant encodings: every model also has its own marker, line style and
+# bar hatch, so the figures stay readable without color (color-blind
+# readers, greyscale print).
+MODEL_MARKERS: dict[str, str] = {
+    "RF (Baseline)": "s", "LGBM": "v", "SARIMAX": "^", "LSTM": "o",
+    "TIMESFN": "P", "PATCHTST": "X", "ENSEMBLE": "D",
+}
+MODEL_LINESTYLES: dict[str, object] = {
+    "RF (Baseline)": ":", "LGBM": ":", "SARIMAX": "-.", "LSTM": "-",
+    "TIMESFN": "-", "PATCHTST": "-", "ENSEMBLE": "--",
+}
+MODEL_HATCHES: dict[str, str | None] = {
+    "RF (Baseline)": "xxxx", "LGBM": "xxxx", "SARIMAX": "....", "LSTM": None,
+    "TIMESFN": None, "PATCHTST": None, "ENSEMBLE": "////",
+}
+FORECAST_MARK_EVERY: int = 6   # one marker every N days on daily forecast lines
+
+# Panel letters: (a), (b), ... before every panel title.
+PANEL_LETTERS: bool = True
+
+
+def panel_label(index: int, text: str = "") -> str:
+    """'(a) text' for panel *index* (0-based), or *text* if letters are off."""
+    if not PANEL_LETTERS:
+        return text
+    letter = f"({chr(ord('a') + index)})"
+    return f"{letter} {text}".strip()
+
 
 # Reference lines and neutral elements
 COLOR_BASELINE_LINE: str = "#555555"   # dashed RFR reference line
@@ -753,7 +782,9 @@ def model_bar_style(name: str, *, by_type: bool = False) -> dict[str, object]:
     else:
         color = model_color(name)
     secondary = is_secondary(name, by_type=by_type)
-    return {"color": color, "hatch": SECONDARY_HATCH if secondary else None}
+    if by_type:
+        return {"color": color, "hatch": SECONDARY_HATCH if secondary else None}
+    return {"color": color, "hatch": MODEL_HATCHES.get(canonical_model(name))}
 
 
 def model_line_style(name: str, *, marker: str | None = "o") -> dict[str, object]:
@@ -767,10 +798,12 @@ def model_line_style(name: str, *, marker: str | None = "o") -> dict[str, object
         "label": model_label(name),
         "linewidth": LINE_WIDTH_DATA,
     }
+    canonical = canonical_model(name)
     if marker:
-        style.update(marker=marker, markersize=MARKER_SIZE)
+        style.update(marker=MODEL_MARKERS.get(canonical, marker), markersize=MARKER_SIZE)
+    style.update(linestyle=MODEL_LINESTYLES.get(canonical, "-"))
     if is_secondary(name):
-        style.update(linestyle=SECONDARY_LINESTYLE, zorder=SECONDARY_ZORDER)
+        style.update(zorder=SECONDARY_ZORDER)
         if marker:
             style.update(markerfacecolor="white")
     return style
@@ -795,7 +828,18 @@ def legend_handles(
         entries = [(TYPE_LABELS.get(t, t), TYPE_COLORS.get(t, COLOR_MUTED),
                     is_secondary(t, by_type=True)) for t in items]
     else:
-        entries = [(model_label(m), model_color(m), is_secondary(m)) for m in items]
+        handles = []
+        for m in items:
+            if kind == "patch":
+                bar = model_bar_style(m)
+                handles.append(Patch(facecolor=bar["color"], edgecolor=BAR_EDGE_COLOR,
+                                     linewidth=BAR_LINEWIDTH, label=model_label(m),
+                                     hatch=bar["hatch"]))
+            else:
+                style = model_line_style(m, marker="o" if kind == "marker" else None)
+                style.pop("zorder", None)
+                handles.append(Line2D([], [], **style))
+        return handles
 
     handles = []
     for label, color, secondary in entries:
@@ -871,8 +915,8 @@ def new_horizon_figure(
         fig, axes = new_figure(1, n, width=width, height=height or FIG_HEIGHT_MULTI,
                                sharex=sharex, sharey=sharey, squeeze=False)
     axes = axes.ravel()
-    for ax, h in zip(axes, horizons):
-        ax.set_title(HORIZON_LABELS.get(h, f"{h}-day"))
+    for i, (ax, h) in enumerate(zip(axes, horizons)):
+        ax.set_title(panel_label(i, HORIZON_LABELS.get(h, f"{h}-day")))
     return fig, axes
 
 
@@ -1532,11 +1576,13 @@ def plot_forecast(
         idx, val = collapse_by_day(*observed)
         ax.plot(to_x(idx), val, color=COLOR_OBSERVED, linewidth=linewidth * 1.6,
                 label=LABEL_OBSERVED, zorder=4)
-    for model, (idx, val) in forecasts.items():
+    for k, (model, (idx, val)) in enumerate(forecasts.items()):
         idx, val = collapse_by_day(idx, val)
-        style = model_line_style(model, marker=None)
+        style = model_line_style(model, marker="o")
         style["linewidth"] = linewidth * 0.85
         style["zorder"] = 3
+        style["markevery"] = (k % FORECAST_MARK_EVERY, FORECAST_MARK_EVERY)
+        style["markersize"] = MARKER_SIZE * 0.9
         ax.plot(to_x(idx), val, **style, alpha=0.85)
     if dates is not None:
         format_date_axis(ax)
@@ -1592,6 +1638,7 @@ def plot_forecast_vs_observed(
         if dates is not None and window_days and window is not None and len(window):
             x_max = dates.iloc[int(np.max(window))]
             ax.set_xlim(x_max - pd.Timedelta(days=int(window_days)), x_max)
+    format_date_axis(axes[-1], fmt="%d %b")
     fig.supylabel(LABEL_INTERVENTIONS)
     axes[-1].set_xlabel(LABEL_DATE)
     add_figure_legend(fig)
@@ -1728,7 +1775,7 @@ def plot_training_curves(
 # ===========================================================================
 
 RANK_METRICS: tuple[str, ...] = ("MAE", "RMSE", "R2", "MAPE")
-WEEKDAY_LABELS: tuple[str, ...] = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+WEEKDAY_LABELS: tuple[str, ...] = ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
 
 
 def _filter_visible(df, visible: Mapping[str, bool] | Callable[[str], bool] | None):
@@ -2011,7 +2058,7 @@ def plot_metric_by_split(
             points_y.extend(values)
         best = best_index(points_y, key) if highlight_best else None
         if best is not None:
-            draw_best_marker(ax, points_x[best], points_y[best], dy_points=8.0)
+            draw_best_marker(ax, points_x[best], points_y[best])
     axes[0].set_ylabel(METRIC_AXIS_LABELS[key])
 
     handles = legend_handles(present, kind="marker")
@@ -2110,7 +2157,7 @@ def plot_ranking_by_horizon(
     ncols = 2 if len(metrics) > 1 else 1
     nrows = math.ceil(len(metrics) / ncols)
     fig, axes = new_figure(nrows, ncols, height=2.0 * nrows, sharex=True, squeeze=False)
-    for ax, metric in zip(axes.ravel(), metrics):
+    for i_ax, (ax, metric) in enumerate(zip(axes.ravel(), metrics)):
         sub_metric = df_ranking[df_ranking["Metrica"] == metric]
         model_pool = [m for m in MODEL_ORDER if m in set(sub_metric["Modelo"])]
         for model in model_pool:
@@ -2120,8 +2167,8 @@ def plot_ranking_by_horizon(
         if highlight_best:
             for h in sub_metric.loc[sub_metric["Ranking"] == 1, "Horizonte"].unique():
                 if h in horizon_pos:
-                    draw_best_marker(ax, horizon_pos[h], 1, dy_points=8.0)
-        ax.set_title(METRIC_LABELS[metric.lower()])
+                    draw_best_marker(ax, horizon_pos[h], 1)
+        ax.set_title(panel_label(i_ax, METRIC_LABELS[metric.lower()]))
         ax.set_xticks(list(horizon_pos.values()))
         ax.set_xticklabels([HORIZON_LABELS.get(h, f"{h}-day") for h in horizons])
         ax.set_xlim(-0.2, len(horizons) - 0.8)
